@@ -13,7 +13,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-26.04]
-        php: [8.5, 8.4]
+        php: [8.6, 8.5]
         stability: [prefer-lowest, prefer-stable]
         firebird: [5]
       fail-fast: false

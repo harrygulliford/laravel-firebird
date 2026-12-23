@@ -6,7 +6,7 @@
 
 **Requirements**
 
-- Requires PHP 8.4+ (needed for pdo_firebird's time zone type support).
+- Requires PHP 8.5+.
 - Requires Laravel 13.
 - Requires Firebird 5. Firebird 4 and earlier are no longer tested or supported.
 
