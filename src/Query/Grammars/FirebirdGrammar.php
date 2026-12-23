@@ -207,4 +207,18 @@ class FirebirdGrammar extends Grammar
         // the insert operation in a way that returns the id.
         return $this->compileInsert($query, $values).' returning '.$this->wrap($sequence ?: 'id');
     }
+
+    /**
+     * Compile the lock into SQL.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  bool|string  $value
+     * @return string
+     */
+    protected function compileLock(Builder $query, $value)
+    {
+        // Firebird has no shared row lock, so shared locks are exclusive too.
+        // FOR UPDATE is left out, as it only locks each row once it's fetched.
+        return is_string($value) ? $value : 'with lock';
+    }
 }
