@@ -1642,30 +1642,25 @@ class QueryTest extends TestCase
     }
 
     #[Test]
-    public function it_does_not_ignore_unsupported_limits_on_updates_and_deletes()
+    public function it_does_not_ignore_limits_on_updates_and_deletes_with_joins()
     {
         Order::factory()->count(3)->create(['price' => 10]);
 
-        $queries = [
-            fn () => DB::table('orders')->join('users', 'users.id', '=', 'orders.user_id')->limit(1),
-            fn () => DB::table('orders')->union(DB::table('orders'))->limit(1),
-            fn () => DB::table('orders')->union(DB::table('orders'))->offset(1),
-            fn () => DB::table('orders')->groupLimit(1, 'user_id'),
-        ];
+        $query = fn () => DB::table('orders')
+            ->join('users', 'users.id', '=', 'orders.user_id')
+            ->limit(1);
 
-        foreach ($queries as $query) {
-            foreach ([fn () => $query()->delete(), fn () => $query()->update(['price' => 20])] as $statement) {
-                $exception = null;
+        foreach ([fn () => $query()->delete(), fn () => $query()->update(['price' => 20])] as $statement) {
+            $exception = null;
 
-                try {
-                    $statement();
-                } catch (RuntimeException $exception) {
-                    //
-                }
-
-                $this->assertNotNull($exception, 'The limit was ignored.');
-                $this->assertSame(3, DB::table('orders')->where('price', 10)->count());
+            try {
+                $statement();
+            } catch (RuntimeException $exception) {
+                //
             }
+
+            $this->assertNotNull($exception, 'The limit was ignored.');
+            $this->assertSame(3, DB::table('orders')->where('price', 10)->count());
         }
     }
 

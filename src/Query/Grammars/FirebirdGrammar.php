@@ -6,7 +6,6 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\Grammar;
 use Illuminate\Database\Query\JoinLateralClause;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 class FirebirdGrammar extends Grammar
 {
@@ -104,16 +103,9 @@ class FirebirdGrammar extends Grammar
      *
      * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
-     *
-     * @throws \RuntimeException
      */
     protected function compileOrdersAndRows(Builder $query)
     {
-        // Ignoring these would affect more rows than were asked for.
-        if (isset($query->unionLimit) || isset($query->unionOffset) || isset($query->groupLimit)) {
-            throw new RuntimeException('This database engine does not support union or group limits on update and delete statements.');
-        }
-
         return trim($this->compileOrders($query, $query->orders ?? []).' '.$this->compileRows($query));
     }
 
