@@ -1613,6 +1613,10 @@ class QueryTest extends TestCase
                 DB::rollBack();
 
                 $this->assertEquals([1, 2, 3], $lockableByOthers());
+
+                // Without a transaction, the rows must not stay locked after the query.
+                $this->assertCount(3, DB::table('orders')->{$lock}()->get());
+                $this->assertEquals([1, 2, 3], $lockableByOthers(), "{$lock}() left the rows locked.");
             }
         } finally {
             DB::rollBack();
@@ -1626,6 +1630,6 @@ class QueryTest extends TestCase
         $this->expectException(QueryException::class);
         $this->expectExceptionMessage('WITH LOCK cannot be used with aggregates');
 
-        DB::table('orders')->lockForUpdate()->count();
+        DB::transaction(fn () => DB::table('orders')->lockForUpdate()->count());
     }
 }

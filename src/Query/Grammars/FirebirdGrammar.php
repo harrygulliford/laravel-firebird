@@ -218,8 +218,20 @@ class FirebirdGrammar extends Grammar
     #[\Override]
     protected function compileLock(Builder $query, $value)
     {
-        // Firebird has no shared row lock, so shared locks are exclusive too.
-        // FOR UPDATE is left out, as it only locks each row once it's fetched.
-        return is_string($value) ? $value : 'with lock';
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if ($query->getConnection()->transactionLevel() === 0) {
+            // Don't lock the rows, as there is no transaction to release them.
+            // pdo_firebird would keep them locked until this connection runs
+            // another query or closes. Any other connection that updates or
+            // locks the same rows would hang until then.
+            return '';
+        }
+
+        // Firebird has one type of row lock, so lockForUpdate() and
+        // sharedLock() both use WITH LOCK.
+        return 'with lock';
     }
 }
