@@ -58,6 +58,7 @@ These previously generated invalid SQL or silently did nothing, and now throw a 
 
 ### Fixed
 
+- `limit()`, `offset()` and `orderBy()` were ignored by `update()` and `delete()`, so a limited delete removed every matching row. This also means `updateOrInsert()` updates a single row, as it does with Laravel's other drivers.
 - Column modifiers are compiled in the order Firebird expects. A non-nullable column with a default (`NOT NULL DEFAULT ...`), a collation, or an enum with a default previously produced invalid SQL.
 - Adding several columns in one `Schema::table()` call added every column once per column, failing with a duplicate column error.
 - `renameColumn()` used invalid syntax.
