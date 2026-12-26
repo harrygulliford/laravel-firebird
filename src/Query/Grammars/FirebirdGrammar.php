@@ -207,4 +207,31 @@ class FirebirdGrammar extends Grammar
         // the insert operation in a way that returns the id.
         return $this->compileInsert($query, $values).' returning '.$this->wrap($sequence ?: 'id');
     }
+
+    /**
+     * Compile the lock into SQL.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  bool|string  $value
+     * @return string
+     */
+    #[\Override]
+    protected function compileLock(Builder $query, $value)
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if ($query->getConnection()->transactionLevel() === 0) {
+            // Don't lock the rows, as there is no transaction to release them.
+            // pdo_firebird would keep them locked until this connection runs
+            // another query or closes. Any other connection that updates or
+            // locks the same rows would hang until then.
+            return '';
+        }
+
+        // Firebird has one type of row lock, so lockForUpdate() and
+        // sharedLock() both use WITH LOCK.
+        return 'with lock';
+    }
 }

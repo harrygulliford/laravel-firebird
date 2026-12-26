@@ -64,3 +64,8 @@ These previously generated invalid SQL or silently did nothing, and now throw a 
 - `dropForeign()` failed for foreign keys with names longer than 31 characters.
 - `Schema::dropIfExists()` ignored the table prefix when checking whether the table exists.
 - Single quotes in defaults, enum values and table names are escaped.
+- `lockForUpdate()` and `sharedLock()` lock the selected rows using `WITH LOCK` when used inside a transaction. They were previously ignored.
+  - Outside a transaction they have no effect, because `pdo_firebird` would keep the rows locked until the connection's next query.
+  - Firebird has one type of row lock, so `lockForUpdate()` and `sharedLock()` take the same lock.
+  - Firebird can only lock rows of a single table. Inside a transaction, locking a view, or a query with a join, `distinct()`, `groupBy()`, a union, an aggregate (including the count run by `paginate()`) or `exists()`, now throws a `QueryException`.
+  - A transaction that waits for a locked row fails with an update conflict once the other transaction commits. Pass a number of attempts to `DB::transaction()` to retry it.
