@@ -64,3 +64,7 @@ These previously generated invalid SQL or silently did nothing, and now throw a 
 - `dropForeign()` failed for foreign keys with names longer than 31 characters.
 - `Schema::dropIfExists()` ignored the table prefix when checking whether the table exists.
 - Single quotes in defaults, enum values and table names are escaped.
+- `lockForUpdate()` and `sharedLock()` lock the selected rows using `WITH LOCK`. They were previously ignored.
+  - Firebird has no shared row lock, so `sharedLock()` takes the same exclusive lock.
+  - Firebird can only lock rows of a single table. Locking a view, or a query with a join, `distinct()`, `groupBy()`, a union, an aggregate (including the count run by `paginate()`) or `exists()`, now throws a `QueryException`.
+  - A transaction that waits for a locked row fails with an update conflict once the other transaction commits. Pass a number of attempts to `DB::transaction()` to retry it.

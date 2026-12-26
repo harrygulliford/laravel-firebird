@@ -7,6 +7,7 @@ use HarryGulliford\Firebird\Tests\Support\Models\Order;
 use HarryGulliford\Firebird\Tests\Support\Models\User;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -1574,5 +1575,57 @@ class QueryTest extends TestCase
             ->first()
             ->result;
         $this->assertEquals($result, $aliasResult);
+    }
+
+    #[Test]
+    public function it_can_lock_rows()
+    {
+        Order::factory()
+            ->count(3)
+            ->state(new Sequence(['price' => 1], ['price' => 2], ['price' => 3]))
+            ->create();
+
+        config()->set('database.connections.other', config('database.connections.firebird'));
+
+        // Skip locked rows instead of waiting for them, so a failure can't hang the test.
+        $lockableByOthers = fn () => DB::connection('other')->transaction(
+            fn () => DB::connection('other')->table('orders')
+                ->orderBy('price')
+                ->lock('with lock skip locked')
+                ->pluck('price')
+                ->all()
+        );
+
+        try {
+            foreach (['lockForUpdate', 'sharedLock'] as $lock) {
+                DB::beginTransaction();
+
+                $orders = DB::table('orders')
+                    ->where('price', '<', 3)
+                    ->orderByDesc('price')
+                    ->limit(1)
+                    ->{$lock}()
+                    ->get();
+
+                $this->assertEquals([2], $orders->pluck('price')->all());
+                $this->assertEquals([1, 3], $lockableByOthers(), "{$lock}() did not lock the row.");
+
+                DB::rollBack();
+
+                $this->assertEquals([1, 2, 3], $lockableByOthers());
+            }
+        } finally {
+            DB::rollBack();
+            DB::purge('other');
+        }
+    }
+
+    #[Test]
+    public function it_throws_when_the_query_cannot_be_locked()
+    {
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('WITH LOCK cannot be used with aggregates');
+
+        DB::table('orders')->lockForUpdate()->count();
     }
 }
