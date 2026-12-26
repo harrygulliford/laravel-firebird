@@ -16,6 +16,7 @@ class FirebirdProcessor extends Processor
      * @param  string|null  $sequence
      * @return int
      */
+    #[\Override]
     public function processInsertGetId(Builder $query, $sql, $values, $sequence = null)
     {
         // The pdo_firebird driver does not support `lastInsertId()`. Perform
@@ -36,6 +37,7 @@ class FirebirdProcessor extends Processor
      * @param  list<array<string, mixed>>  $results
      * @return list<array{name: string, type: string, type_name: string, nullable: bool, default: mixed, auto_increment: bool, comment: string|null, generation: array{type: string, expression: string|null}|null}>
      */
+    #[\Override]
     public function processColumns($results)
     {
         return array_map(function ($result) {
@@ -118,6 +120,7 @@ class FirebirdProcessor extends Processor
      * @param  list<array<string, mixed>>  $results
      * @return list<array{name: string, columns: list<string>, type: string|null, unique: bool, primary: bool}>
      */
+    #[\Override]
     public function processIndexes($results)
     {
         return array_map(function ($rows) {
@@ -139,6 +142,7 @@ class FirebirdProcessor extends Processor
      * @param  list<array<string, mixed>>  $results
      * @return list<array{name: string, columns: list<string>, foreign_schema: string|null, foreign_table: string, foreign_columns: list<string>, on_update: string, on_delete: string}>
      */
+    #[\Override]
     public function processForeignKeys($results)
     {
         // Firebird stores "NO ACTION" as "RESTRICT"; they behave the same.

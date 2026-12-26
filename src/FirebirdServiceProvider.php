@@ -14,6 +14,7 @@ class FirebirdServiceProvider extends ServiceProvider
      *
      * @return void
      */
+    #[\Override]
     public function register()
     {
         Connection::resolverFor('firebird', function (PDO|Closure $pdo, string $database = '', string $tablePrefix = '', array $config = []) {
