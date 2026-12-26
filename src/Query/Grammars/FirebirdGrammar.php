@@ -77,6 +77,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $where
      * @return string
      */
+    #[\Override]
     protected function compileUpdateWithoutJoins(Builder $query, $table, $columns, $where)
     {
         return rtrim(parent::compileUpdateWithoutJoins($query, $table, $columns, $where))
@@ -91,6 +92,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $where
      * @return string
      */
+    #[\Override]
     protected function compileDeleteWithoutJoins(Builder $query, $table, $where)
     {
         return rtrim(parent::compileDeleteWithoutJoins($query, $table, $where))
