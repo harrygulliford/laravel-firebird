@@ -79,9 +79,8 @@ class FirebirdGrammar extends Grammar
      */
     protected function compileUpdateWithoutJoins(Builder $query, $table, $columns, $where)
     {
-        return parent::compileUpdateWithoutJoins(
-            $query, $table, $columns, $this->compileWheresWithOrdersAndRows($query, $where)
-        );
+        return rtrim(parent::compileUpdateWithoutJoins($query, $table, $columns, $where))
+            .' '.$this->compileOrdersAndRows($query);
     }
 
     /**
@@ -94,32 +93,26 @@ class FirebirdGrammar extends Grammar
      */
     protected function compileDeleteWithoutJoins(Builder $query, $table, $where)
     {
-        return parent::compileDeleteWithoutJoins(
-            $query, $table, $this->compileWheresWithOrdersAndRows($query, $where)
-        );
+        return rtrim(parent::compileDeleteWithoutJoins($query, $table, $where))
+            .' '.$this->compileOrdersAndRows($query);
     }
 
     /**
-     * Append the "order by" and "rows" clauses of an update or delete statement to its where clause.
+     * Compile the "order by" and "rows" clauses of an update or delete statement.
      *
      * @param  \Illuminate\Database\Query\Builder  $query
-     * @param  string  $where
      * @return string
      *
      * @throws \RuntimeException
      */
-    protected function compileWheresWithOrdersAndRows(Builder $query, $where)
+    protected function compileOrdersAndRows(Builder $query)
     {
         // Ignoring these would affect more rows than were asked for.
         if (isset($query->unionLimit) || isset($query->unionOffset) || isset($query->groupLimit)) {
             throw new RuntimeException('This database engine does not support union or group limits on update and delete statements.');
         }
 
-        return implode(' ', array_filter([
-            $where,
-            $this->compileOrders($query, $query->orders ?? []),
-            $this->compileRows($query),
-        ]));
+        return trim($this->compileOrders($query, $query->orders ?? []).' '.$this->compileRows($query));
     }
 
     /**

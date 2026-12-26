@@ -1670,7 +1670,7 @@ class QueryTest extends TestCase
     }
 
     #[Test]
-    public function it_only_adds_rows_to_limited_updates_and_deletes()
+    public function it_only_adds_a_rows_clause_to_limited_updates_and_deletes()
     {
         $sql = fn (callable $callback) => DB::pretend(fn () => $callback(DB::table('users')))[0]['query'];
 
