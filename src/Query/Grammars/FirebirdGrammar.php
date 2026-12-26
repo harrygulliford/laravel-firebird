@@ -215,6 +215,7 @@ class FirebirdGrammar extends Grammar
      * @param  bool|string  $value
      * @return string
      */
+    #[\Override]
     protected function compileLock(Builder $query, $value)
     {
         // Firebird has no shared row lock, so shared locks are exclusive too.
