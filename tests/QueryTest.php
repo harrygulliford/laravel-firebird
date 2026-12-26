@@ -1531,6 +1531,165 @@ class QueryTest extends TestCase
     }
 
     #[Test]
+    public function it_can_limit_and_offset_deletes()
+    {
+        $delete = function (callable $query) {
+            User::query()->forceDelete();
+            $ids = User::factory()->count(5)->create()->pluck('id')->sort()->values();
+
+            $affected = $query(DB::table('users'))->delete();
+            $remaining = DB::table('users')->orderBy('id')->pluck('id');
+
+            $this->assertSame(5 - $affected, $remaining->count());
+
+            // Return the position of each remaining user.
+            return $remaining->map(fn ($id) => $ids->search($id) + 1)->all();
+        };
+
+        $this->assertSame([3, 4, 5], $delete(fn ($query) => $query->orderBy('id')->limit(2)));
+        $this->assertSame([1, 2, 3], $delete(fn ($query) => $query->orderByDesc('id')->limit(2)));
+        $this->assertSame([1, 4, 5], $delete(fn ($query) => $query->orderBy('id')->offset(1)->limit(2)));
+        $this->assertSame([1, 2, 3], $delete(fn ($query) => $query->orderBy('id')->offset(3)));
+        $this->assertSame([1, 2, 3], $delete(fn ($query) => $query->orderBy('id')->offset(3)->limit(PHP_INT_MAX)));
+        $this->assertSame([1, 2, 3, 4, 5], $delete(fn ($query) => $query->orderBy('id')->offset(5)->limit(2)));
+        $this->assertSame([1, 2, 3, 4, 5], $delete(fn ($query) => $query->orderBy('id')->limit(0)));
+        $this->assertSame([1, 2, 3, 4, 5], $delete(fn ($query) => $query->orderBy('id')->offset(2)->limit(0)));
+
+        // Without an order, any two users can be deleted.
+        $this->assertCount(3, $delete(fn ($query) => $query->limit(2)));
+
+        // Without a limit, every user is deleted.
+        $this->assertSame([], $delete(fn ($query) => $query));
+        $this->assertSame([], $delete(fn ($query) => $query->orderBy('id')->offset(0)));
+    }
+
+    #[Test]
+    public function it_can_limit_and_offset_updates()
+    {
+        $update = function (callable $query) {
+            User::query()->forceDelete();
+            $ids = User::factory()->count(5)->create(['city' => 'Sydney'])->pluck('id')->sort()->values();
+
+            $affected = $query(DB::table('users'))->update(['city' => 'Perth']);
+            $updated = DB::table('users')->where('city', 'Perth')->orderBy('id')->pluck('id');
+
+            $this->assertSame($affected, $updated->count());
+
+            // Return the position of each updated user.
+            return $updated->map(fn ($id) => $ids->search($id) + 1)->all();
+        };
+
+        $this->assertSame([1, 2], $update(fn ($query) => $query->orderBy('id')->limit(2)));
+        $this->assertSame([4, 5], $update(fn ($query) => $query->orderByDesc('id')->limit(2)));
+        $this->assertSame([2, 3], $update(fn ($query) => $query->orderBy('id')->offset(1)->limit(2)));
+        $this->assertSame([4, 5], $update(fn ($query) => $query->orderBy('id')->offset(3)));
+        $this->assertSame([4, 5], $update(fn ($query) => $query->orderBy('id')->offset(3)->limit(PHP_INT_MAX)));
+        $this->assertSame([], $update(fn ($query) => $query->orderBy('id')->offset(5)->limit(2)));
+        $this->assertSame([], $update(fn ($query) => $query->orderBy('id')->limit(0)));
+        $this->assertSame([], $update(fn ($query) => $query->orderBy('id')->offset(2)->limit(0)));
+
+        // Without an order, any two users can be updated.
+        $this->assertCount(2, $update(fn ($query) => $query->limit(2)));
+
+        // Without a limit, every user is updated.
+        $this->assertSame([1, 2, 3, 4, 5], $update(fn ($query) => $query));
+        $this->assertSame([1, 2, 3, 4, 5], $update(fn ($query) => $query->orderBy('id')->offset(0)));
+    }
+
+    #[Test]
+    public function it_binds_values_in_order_for_limited_updates_and_deletes()
+    {
+        $ids = User::factory()->count(5)->create()->pluck('id')->sort()->values();
+
+        // Every user but the first, starting with the fourth.
+        $query = fn () => DB::table('users')
+            ->where('id', '>', $ids[0])
+            ->orderByRaw('case when "id" = ? then 0 else 1 end', [$ids[3]])
+            ->orderBy('id');
+
+        $this->assertSame(2, $query()->limit(2)->update(['city' => 'Perth']));
+        $this->assertEquals([$ids[1], $ids[3]], DB::table('users')->where('city', 'Perth')->orderBy('id')->pluck('id')->all());
+
+        $this->assertSame(1, $query()->limit(1)->delete());
+        $this->assertEquals([$ids[0], $ids[1], $ids[2], $ids[4]], DB::table('users')->orderBy('id')->pluck('id')->all());
+
+        // The order is also compiled without a limit, as its bindings are always included.
+        $this->assertSame(3, $query()->update(['city' => 'Hobart']));
+        $this->assertSame(3, $query()->delete());
+        $this->assertEquals([$ids[0]], DB::table('users')->pluck('id')->all());
+    }
+
+    #[Test]
+    public function it_can_limit_eloquent_updates_and_deletes()
+    {
+        $user = User::factory()->create();
+        $orders = Order::factory()->count(4)->for($user)->create(['price' => 10]);
+        $ids = $orders->pluck('id')->sort()->values();
+
+        $this->assertSame(1, Order::orderByDesc('id')->limit(1)->update(['price' => 20]));
+        $this->assertEquals([10, 10, 10, 20], Order::orderBy('id')->pluck('price')->all());
+
+        $this->assertSame(2, Order::orderBy('id')->limit(2)->increment('price', 5));
+        $this->assertEquals([15, 15, 10, 20], Order::orderBy('id')->pluck('price')->all());
+
+        // Soft deletes are updates.
+        $this->assertSame(1, $user->orders()->orderBy('id')->limit(1)->delete());
+        $this->assertEquals([$ids[1], $ids[2], $ids[3]], Order::orderBy('id')->pluck('id')->all());
+        $this->assertSame(4, Order::withTrashed()->count());
+
+        $this->assertSame(1, $user->orders()->orderByDesc('id')->limit(1)->forceDelete());
+        $this->assertEquals([$ids[1], $ids[2]], Order::orderBy('id')->pluck('id')->all());
+    }
+
+    #[Test]
+    public function it_does_not_ignore_unsupported_limits_on_updates_and_deletes()
+    {
+        Order::factory()->count(3)->create(['price' => 10]);
+
+        $queries = [
+            fn () => DB::table('orders')->join('users', 'users.id', '=', 'orders.user_id')->limit(1),
+            fn () => DB::table('orders')->union(DB::table('orders'))->limit(1),
+            fn () => DB::table('orders')->union(DB::table('orders'))->offset(1),
+            fn () => DB::table('orders')->groupLimit(1, 'user_id'),
+        ];
+
+        foreach ($queries as $query) {
+            foreach ([fn () => $query()->delete(), fn () => $query()->update(['price' => 20])] as $statement) {
+                $exception = null;
+
+                try {
+                    $statement();
+                } catch (RuntimeException $exception) {
+                    //
+                }
+
+                $this->assertNotNull($exception, 'The limit was ignored.');
+                $this->assertSame(3, DB::table('orders')->where('price', 10)->count());
+            }
+        }
+    }
+
+    #[Test]
+    public function it_only_adds_a_rows_clause_to_limited_updates_and_deletes()
+    {
+        $sql = fn (callable $callback) => DB::pretend(fn () => $callback(DB::table('users')))[0]['query'];
+
+        $this->assertSame('delete from "users"', $sql(fn ($query) => $query->delete()));
+        $this->assertSame('delete from "users" where "id" = 1', $sql(fn ($query) => $query->where('id', 1)->delete()));
+        $this->assertSame('update "users" set "city" = \'Perth\'', $sql(fn ($query) => $query->update(['city' => 'Perth'])));
+        $this->assertSame('update "users" set "city" = \'Perth\' where "id" = 1', $sql(fn ($query) => $query->where('id', 1)->update(['city' => 'Perth'])));
+
+        $this->assertSame(
+            'delete from "users" where "id" > 1 order by "id" asc rows 5',
+            $sql(fn ($query) => $query->where('id', '>', 1)->orderBy('id')->limit(5)->delete())
+        );
+        $this->assertSame(
+            'update "users" set "city" = \'Perth\' order by "id" desc rows 11 to 15',
+            $sql(fn ($query) => $query->orderByDesc('id')->offset(10)->limit(5)->update(['city' => 'Perth']))
+        );
+    }
+
+    #[Test]
     public function it_can_insert_returning_id()
     {
         $id = DB::table('users')

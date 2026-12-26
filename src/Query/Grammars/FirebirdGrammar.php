@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\Grammar;
 use Illuminate\Database\Query\JoinLateralClause;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class FirebirdGrammar extends Grammar
 {
@@ -65,6 +66,79 @@ class FirebirdGrammar extends Grammar
     protected function compileOffset(Builder $query, $offset)
     {
         return 'offset '.(int) $offset.' rows';
+    }
+
+    /**
+     * Compile an update statement without joins into SQL.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  string  $table
+     * @param  string  $columns
+     * @param  string  $where
+     * @return string
+     */
+    #[\Override]
+    protected function compileUpdateWithoutJoins(Builder $query, $table, $columns, $where)
+    {
+        return rtrim(parent::compileUpdateWithoutJoins($query, $table, $columns, $where))
+            .' '.$this->compileOrdersAndRows($query);
+    }
+
+    /**
+     * Compile a delete statement without joins into SQL.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  string  $table
+     * @param  string  $where
+     * @return string
+     */
+    #[\Override]
+    protected function compileDeleteWithoutJoins(Builder $query, $table, $where)
+    {
+        return rtrim(parent::compileDeleteWithoutJoins($query, $table, $where))
+            .' '.$this->compileOrdersAndRows($query);
+    }
+
+    /**
+     * Compile the "order by" and "rows" clauses of an update or delete statement.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @return string
+     *
+     * @throws \RuntimeException
+     */
+    protected function compileOrdersAndRows(Builder $query)
+    {
+        // Ignoring these would affect more rows than were asked for.
+        if (isset($query->unionLimit) || isset($query->unionOffset) || isset($query->groupLimit)) {
+            throw new RuntimeException('This database engine does not support union or group limits on update and delete statements.');
+        }
+
+        return trim($this->compileOrders($query, $query->orders ?? []).' '.$this->compileRows($query));
+    }
+
+    /**
+     * Compile the limit and offset of an update or delete statement.
+     *
+     * Firebird only supports "offset ... fetch" in select statements. Update and
+     * delete statements take a "rows" clause, with an inclusive range from 1.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @return string
+     */
+    protected function compileRows(Builder $query)
+    {
+        $limit = $query->limit;
+        $offset = (int) $query->offset;
+
+        if ($offset === 0) {
+            return is_null($limit) ? '' : 'rows '.(int) $limit;
+        }
+
+        // Without a limit, or when adding the offset would overflow, include every remaining row.
+        $last = is_null($limit) || $limit > PHP_INT_MAX - $offset ? PHP_INT_MAX : $offset + (int) $limit;
+
+        return 'rows '.($offset + 1).' to '.$last;
     }
 
     /**
