@@ -13,6 +13,7 @@ class FirebirdConnector extends Connector implements ConnectorInterface
      * @param  array  $config
      * @return \PDO
      */
+    #[\Override]
     public function connect(array $config)
     {
         $dsn = $this->getDsn($config);

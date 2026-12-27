@@ -17,6 +17,7 @@ class FirebirdGrammar extends Grammar
      *
      * @var array
      */
+    #[\Override]
     protected $modifiers = ['Charset', 'Increment', 'Default', 'Nullable', 'Check', 'Collate'];
 
     /**
@@ -31,6 +32,7 @@ class FirebirdGrammar extends Grammar
      *
      * @var string[]
      */
+    #[\Override]
     protected $fluentCommands = ['Comment'];
 
     /**
@@ -40,6 +42,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $table
      * @return string
      */
+    #[\Override]
     public function compileTableExists($schema, $table)
     {
         return sprintf(
@@ -56,6 +59,7 @@ class FirebirdGrammar extends Grammar
      * @param  string|string[]|null  $schema
      * @return string
      */
+    #[\Override]
     public function compileTables($schema)
     {
         return 'select trim(trailing from rdb$relation_name) as "name", rdb$description as "comment" '
@@ -71,6 +75,7 @@ class FirebirdGrammar extends Grammar
      * @param  string|string[]|null  $schema
      * @return string
      */
+    #[\Override]
     public function compileViews($schema)
     {
         return 'select trim(trailing from rdb$relation_name) as "name", rdb$view_source as "definition" '
@@ -115,6 +120,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $table
      * @return string
      */
+    #[\Override]
     public function compileColumns($schema, $table)
     {
         return sprintf(
@@ -146,6 +152,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $table
      * @return string
      */
+    #[\Override]
     public function compileIndexes($schema, $table)
     {
         return sprintf(
@@ -169,6 +176,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $table
      * @return string
      */
+    #[\Override]
     public function compileForeignKeys($schema, $table)
     {
         return sprintf(
@@ -310,6 +318,7 @@ class FirebirdGrammar extends Grammar
      * @param  \Illuminate\Support\Fluent  $command
      * @return string
      */
+    #[\Override]
     public function compileForeign(Blueprint $blueprint, Fluent $command)
     {
         // Firebird has no RESTRICT action. NO ACTION is equivalent, as constraints aren't deferrable.
@@ -329,6 +338,7 @@ class FirebirdGrammar extends Grammar
      * @param  \Illuminate\Support\Fluent  $command
      * @return string
      */
+    #[\Override]
     public function compileDropForeign(Blueprint $blueprint, Fluent $command)
     {
         return $this->compileDropUnique($blueprint, $command);
@@ -408,6 +418,7 @@ class FirebirdGrammar extends Grammar
      *
      * @throws \LogicException
      */
+    #[\Override]
     public function compileChange(Blueprint $blueprint, Fluent $command)
     {
         $column = $command->column;
@@ -492,6 +503,7 @@ class FirebirdGrammar extends Grammar
      * @param  \Illuminate\Support\Fluent  $command
      * @return string
      */
+    #[\Override]
     public function compileRenameColumn(Blueprint $blueprint, Fluent $command)
     {
         return sprintf('ALTER TABLE %s ALTER COLUMN %s TO %s',
@@ -550,6 +562,7 @@ class FirebirdGrammar extends Grammar
      *
      * @throws \LogicException
      */
+    #[\Override]
     protected function addModifiers($sql, Blueprint $blueprint, Fluent $column)
     {
         if (! is_null($column->storedAs)) {
@@ -689,6 +702,7 @@ class FirebirdGrammar extends Grammar
      * @param  string|array  $value
      * @return string
      */
+    #[\Override]
     public function quoteString($value)
     {
         if (is_array($value)) {

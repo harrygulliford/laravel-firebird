@@ -11,6 +11,7 @@ class Builder extends BaseBuilder
      *
      * @return void
      */
+    #[\Override]
     public function dropAllTables()
     {
         $tables = array_column($this->getTables(), 'name');
@@ -32,6 +33,7 @@ class Builder extends BaseBuilder
      *
      * @return void
      */
+    #[\Override]
     public function dropAllViews()
     {
         $views = array_column($this->getViews(), 'name');

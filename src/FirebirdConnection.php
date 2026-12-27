@@ -16,6 +16,7 @@ class FirebirdConnection extends DatabaseConnection
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function getDriverTitle()
     {
         return 'Firebird';
@@ -26,6 +27,7 @@ class FirebirdConnection extends DatabaseConnection
      *
      * @return string
      */
+    #[\Override]
     public function getServerVersion(): string
     {
         $version = $this->getPdo()->getAttribute(PDO::ATTR_SERVER_VERSION);
@@ -38,6 +40,7 @@ class FirebirdConnection extends DatabaseConnection
      *
      * @return \Illuminate\Database\Query\Grammars\Grammar
      */
+    #[\Override]
     protected function getDefaultQueryGrammar()
     {
         return new FirebirdQueryGrammar($this);
@@ -48,6 +51,7 @@ class FirebirdConnection extends DatabaseConnection
      *
      * @return \Illuminate\Database\Query\Processors\Processor
      */
+    #[\Override]
     protected function getDefaultPostProcessor()
     {
         return new FirebirdQueryProcessor;
@@ -58,6 +62,7 @@ class FirebirdConnection extends DatabaseConnection
      *
      * @return \Illuminate\Database\Schema\Builder
      */
+    #[\Override]
     public function getSchemaBuilder()
     {
         if (is_null($this->schemaGrammar)) {
@@ -72,6 +77,7 @@ class FirebirdConnection extends DatabaseConnection
      *
      * @return \Illuminate\Database\Schema\Grammars\Grammar|null
      */
+    #[\Override]
     protected function getDefaultSchemaGrammar()
     {
         return new FirebirdSchemaGrammar($this);
@@ -82,6 +88,7 @@ class FirebirdConnection extends DatabaseConnection
      *
      * @return \Illuminate\Database\Query\Builder
      */
+    #[\Override]
     public function query()
     {
         return new FirebirdQueryBuilder(

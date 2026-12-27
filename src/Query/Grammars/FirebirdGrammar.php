@@ -14,6 +14,7 @@ class FirebirdGrammar extends Grammar
      *
      * @var string[]
      */
+    #[\Override]
     protected $selectComponents = [
         'aggregate',
         'columns',
@@ -35,6 +36,7 @@ class FirebirdGrammar extends Grammar
      *
      * @link https://www.firebirdsql.org/file/documentation/html/en/refdocs/fblangref50/firebird-50-language-reference.html#fblangref50-commons-predicates
      */
+    #[\Override]
     protected $operators = [
         '=', '<', '>', '<=', '>=', '<>', '!=',
         '!<', '!>', '~<', '~>', '^<', '^>', '~=', '^=',
@@ -50,6 +52,7 @@ class FirebirdGrammar extends Grammar
      * @param  int  $limit
      * @return string
      */
+    #[\Override]
     protected function compileLimit(Builder $query, $limit)
     {
         return 'fetch first '.(int) $limit.' rows only';
@@ -62,6 +65,7 @@ class FirebirdGrammar extends Grammar
      * @param  int  $offset
      * @return string
      */
+    #[\Override]
     protected function compileOffset(Builder $query, $offset)
     {
         return 'offset '.(int) $offset.' rows';
@@ -139,6 +143,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $seed
      * @return string
      */
+    #[\Override]
     public function compileRandom($seed)
     {
         return 'rand()';
@@ -150,6 +155,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $sql
      * @return string
      */
+    #[\Override]
     protected function wrapUnion($sql)
     {
         return 'select * from ('.$sql.')';
@@ -161,6 +167,7 @@ class FirebirdGrammar extends Grammar
      * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
+    #[\Override]
     protected function compileUnions(Builder $query)
     {
         // This method is the same as the parent implementation, except that the
@@ -194,6 +201,7 @@ class FirebirdGrammar extends Grammar
      * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
+    #[\Override]
     public function compileExists(Builder $query)
     {
         return sprintf('select case when exists(%s) then 1 else 0 end as "exists" from rdb$database',
@@ -208,6 +216,7 @@ class FirebirdGrammar extends Grammar
      * @param  array  $where
      * @return string
      */
+    #[\Override]
     protected function dateBasedWhere($type, Builder $query, $where)
     {
         $condition = ($type === 'date' || $type === 'time')
@@ -237,6 +246,7 @@ class FirebirdGrammar extends Grammar
      * @param  array  $aggregate
      * @return string
      */
+    #[\Override]
     protected function compileAggregate(Builder $query, $aggregate)
     {
         // Wrap `aggregate` in double quotes to ensure the resultset returns the
@@ -254,6 +264,7 @@ class FirebirdGrammar extends Grammar
      * @param  string  $expression
      * @return string
      */
+    #[\Override]
     public function compileJoinLateral(JoinLateralClause $join, string $expression): string
     {
         return trim("{$join->type} join lateral {$expression} on true");
@@ -267,6 +278,7 @@ class FirebirdGrammar extends Grammar
      * @param  string|null  $sequence
      * @return string
      */
+    #[\Override]
     public function compileInsertGetId(Builder $query, $values, $sequence)
     {
         // The pdo_firebird driver does not support `lastInsertId()`. Perform
